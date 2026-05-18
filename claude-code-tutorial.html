@@ -1,0 +1,1539 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Claude Code — Comprehensive Tutorial</title>
+<meta name="description" content="A comprehensive guide to Claude Code: CLI, VS Code extension, Desktop app, memory files, skills, MCP, and more."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+/* ── DESIGN TOKENS (adapted from White Cape Chess design system) ─────────── */
+:root[data-theme="light"] {
+  --bg:          #F5F4EF;
+  --bg-2:        #EDEBE2;
+  --surface:     #FFFFFF;
+  --surface-2:   #FAF8F2;
+  --ink:         #1A2035;
+  --ink-2:       #2E364E;
+  --muted:       #6B7280;
+  --muted-2:     #9AA0A6;
+  --border:      #E0DFDA;
+  --border-2:    #D1CFC7;
+  --hairline:    rgba(26,32,53,0.08);
+  --gold:        #C9A84C;
+  --gold-deep:   #A2862E;
+  --gold-wash:   rgba(201,168,76,0.10);
+  --shadow-card: 0 1px 0 rgba(26,32,53,0.04), 0 1px 2px rgba(26,32,53,0.05);
+  --shadow-lift: 0 18px 40px -20px rgba(26,32,53,0.18), 0 4px 12px -6px rgba(26,32,53,0.08);
+  --code-bg:     #F0EEE8;
+  --callout-bg:  #F7F5EE;
+  --info-bg:     rgba(58, 111, 168, 0.07);
+  --info-border: rgba(58, 111, 168, 0.30);
+  --warn-bg:     rgba(201,168,76,0.08);
+  --warn-border: rgba(201,168,76,0.35);
+  --sidebar-w:   260px;
+}
+:root[data-theme="dark"] {
+  --bg:          #131316;
+  --bg-2:        #1A1A1F;
+  --surface:     #1C1C20;
+  --surface-2:   #232328;
+  --ink:         #F0EFE9;
+  --ink-2:       #D6D4CB;
+  --muted:       #8E8E95;
+  --muted-2:     #5F5F66;
+  --border:      #2A2A30;
+  --border-2:    #38383F;
+  --hairline:    rgba(240,239,233,0.07);
+  --gold:        #C9A84C;
+  --gold-deep:   #E2C26B;
+  --gold-wash:   rgba(201,168,76,0.12);
+  --shadow-card: 0 1px 0 rgba(0,0,0,0.45), 0 1px 2px rgba(0,0,0,0.45);
+  --shadow-lift: 0 22px 50px -24px rgba(0,0,0,0.75), 0 6px 18px -8px rgba(0,0,0,0.55);
+  --code-bg:     #1A1A20;
+  --callout-bg:  #1E1E24;
+  --info-bg:     rgba(58, 111, 168, 0.12);
+  --info-border: rgba(58, 111, 168, 0.35);
+  --warn-bg:     rgba(201,168,76,0.10);
+  --warn-border: rgba(201,168,76,0.35);
+  --sidebar-w:   260px;
+}
+
+/* ── RESET & BASE ─────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 15px; line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  transition: background 220ms ease, color 220ms ease;
+}
+a { color: var(--gold-deep); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* ── TOPBAR ───────────────────────────────────────────────────────────────── */
+.topbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  height: 56px;
+  background: color-mix(in oklab, var(--bg) 92%, transparent);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--hairline);
+  display: flex; align-items: center;
+  padding: 0 clamp(16px, 3vw, 32px);
+  gap: 16px;
+}
+.topbar-brand {
+  display: flex; align-items: center; gap: 10px;
+  font-family: 'Playfair Display', serif; font-size: 17px; font-weight: 500;
+  color: var(--ink); letter-spacing: -0.01em;
+}
+.topbar-brand .brand-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); flex-shrink: 0; }
+.topbar-tag {
+  font-size: 10.5px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--muted); padding: 3px 8px; border: 1px solid var(--border);
+  border-radius: 6px; margin-left: 2px;
+}
+.topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.icon-btn {
+  width: 34px; height: 34px; display: grid; place-items: center;
+  background: transparent; border: 1px solid var(--border); border-radius: 8px;
+  color: var(--muted); cursor: pointer; transition: all 160ms ease;
+}
+.icon-btn:hover { border-color: var(--ink-2); background: var(--surface); color: var(--gold-deep); }
+.icon-btn svg { width: 15px; height: 15px; }
+.topbar-docs-link {
+  font-size: 12.5px; font-weight: 500; color: var(--muted);
+  display: flex; align-items: center; gap: 5px;
+  border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px;
+  transition: all 160ms;
+}
+.topbar-docs-link:hover { border-color: var(--gold); color: var(--gold-deep); text-decoration: none; }
+.topbar-docs-link svg { width: 12px; height: 12px; }
+
+/* ── LAYOUT ───────────────────────────────────────────────────────────────── */
+.app-shell {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) 1fr;
+  align-items: start;
+  min-height: calc(100vh - 56px);
+  padding-top: 56px;
+}
+
+/* ── SIDEBAR ──────────────────────────────────────────────────────────────── */
+.sidebar {
+  position: sticky;
+  top: 56px;
+  height: calc(100vh - 56px);
+  overflow-y: auto;
+  background: var(--bg);
+  border-right: 1px solid var(--hairline);
+  padding: 20px 0 40px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  align-self: start;
+}
+.sidebar-group { margin-bottom: 4px; }
+.sidebar-group-label {
+  font-size: 10px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--muted-2); padding: 8px 20px 4px;
+}
+.sidebar a {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 20px; font-size: 13px; color: var(--ink-2); border-radius: 0;
+  transition: all 120ms; text-decoration: none; position: relative;
+  border-left: 2px solid transparent; margin-left: -1px;
+}
+.sidebar a:hover { color: var(--ink); background: var(--bg-2); }
+.sidebar a.active {
+  color: var(--gold-deep); background: var(--gold-wash);
+  border-left-color: var(--gold); font-weight: 500;
+}
+.sidebar a .nav-num {
+  font-family: 'JetBrains Mono', monospace; font-size: 10px;
+  color: var(--muted-2); min-width: 20px;
+}
+.sidebar-divider { height: 1px; background: var(--hairline); margin: 12px 20px; }
+
+/* ── MAIN CONTENT ─────────────────────────────────────────────────────────── */
+.main { min-width: 0; padding: 0; }
+
+/* ── HERO ─────────────────────────────────────────────────────────────────── */
+.hero {
+  padding: 56px clamp(32px, 5vw, 72px) 48px;
+  border-bottom: 1px solid var(--hairline);
+  position: relative; overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse 70% 60% at 80% 50%, var(--gold-wash), transparent 70%);
+  pointer-events: none;
+}
+.hero-eyebrow { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+.hero-eyebrow-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+.hero-eyebrow-label {
+  font-size: 10.5px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted);
+}
+.hero h1 {
+  font-family: 'Playfair Display', serif; font-weight: 500;
+  font-size: clamp(34px, 4.5vw, 52px); line-height: 1.07;
+  letter-spacing: -0.014em; max-width: 16ch;
+  color: var(--ink); margin-bottom: 18px;
+}
+.hero h1 em { color: var(--gold); font-style: italic; }
+.hero-lede {
+  font-size: 15.5px; line-height: 1.65; color: var(--ink-2); max-width: 62ch; margin-bottom: 28px;
+}
+.hero-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 12px; font-weight: 500; color: var(--ink-2);
+  white-space: nowrap;
+}
+.chip-gold {
+  border-color: color-mix(in oklab, var(--gold) 45%, var(--border));
+  background: var(--gold-wash);
+  color: var(--gold-deep);
+}
+a.chip { text-decoration: none; }
+a.chip:hover { border-color: var(--gold); color: var(--gold-deep); background: var(--gold-wash); text-decoration: none; }
+
+/* ── TOC STRIP ────────────────────────────────────────────────────────────── */
+.toc-strip {
+  padding: 28px clamp(32px, 5vw, 72px) 32px;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--surface-2);
+}
+.toc-strip-label {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 10.5px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 16px;
+}
+.toc-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); flex-shrink: 0; }
+.toc-list {
+  list-style: none; padding: 0; margin: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 2px 32px;
+}
+.toc-list li { margin: 0; }
+.toc-list li::marker { content: none; }
+.toc-list a {
+  display: flex; align-items: baseline; gap: 10px;
+  padding: 6px 0;
+  font-size: 13px; color: var(--ink-2);
+  border-bottom: 1px solid var(--hairline);
+  text-decoration: none; transition: color 140ms;
+}
+.toc-list a:hover { color: var(--gold-deep); text-decoration: none; }
+.toc-num {
+  font-family: 'JetBrains Mono', monospace; font-size: 10.5px;
+  color: var(--gold); min-width: 22px; flex-shrink: 0;
+}
+
+/* ── DOWNLOADS STRIP ──────────────────────────────────────────────────────── */
+.downloads-strip {
+  padding: 20px clamp(32px, 5vw, 72px);
+  border-bottom: 1px solid var(--hairline);
+  background: var(--surface-2);
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.downloads-strip-label {
+  font-size: 10.5px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted);
+  flex-shrink: 0;
+}
+.dl-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 11px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface);
+  font-size: 12px; font-weight: 500; color: var(--ink-2);
+  cursor: pointer; transition: all 140ms; text-decoration: none;
+}
+.dl-btn:hover { border-color: var(--gold); color: var(--gold-deep); background: var(--gold-wash); text-decoration: none; }
+.dl-btn svg { width: 12px; height: 12px; }
+
+/* ── CONTENT SECTIONS ─────────────────────────────────────────────────────── */
+.content-wrap { padding: 0 clamp(32px, 5vw, 72px) 80px; }
+
+section.doc-section {
+  padding-top: 64px;
+  border-top: 1px solid var(--hairline);
+  scroll-margin-top: 72px;
+}
+section.doc-section:first-child { border-top: none; padding-top: 48px; }
+
+.section-eyebrow {
+  font-size: 10.5px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 8px;
+}
+.section-heading {
+  font-family: 'Playfair Display', serif; font-weight: 500;
+  font-size: clamp(24px, 3vw, 34px); line-height: 1.1; letter-spacing: -0.012em;
+  color: var(--ink); margin-bottom: 6px;
+}
+.section-lede { font-size: 14.5px; color: var(--ink-2); line-height: 1.6; max-width: 64ch; margin-bottom: 32px; }
+
+.subsection-heading {
+  font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 500;
+  color: var(--ink); margin: 36px 0 14px; line-height: 1.2;
+}
+.subsection-heading-3 {
+  font-size: 13px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--muted); margin: 28px 0 10px;
+}
+
+p { margin-bottom: 14px; line-height: 1.65; color: var(--ink-2); }
+ul, ol { margin: 0 0 16px 0; padding-left: 22px; color: var(--ink-2); }
+li { margin-bottom: 6px; line-height: 1.6; }
+li::marker { color: var(--gold); }
+strong { color: var(--ink); font-weight: 600; }
+
+/* ── CODE ─────────────────────────────────────────────────────────────────── */
+code {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 12.5px; background: var(--code-bg);
+  border: 1px solid var(--border); border-radius: 4px;
+  padding: 1px 5px; color: var(--ink);
+}
+.code-block-wrap { position: relative; margin: 16px 0; }
+.code-block-lang {
+  font-size: 10px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--muted); position: absolute; top: 11px; left: 16px;
+}
+pre {
+  background: var(--code-bg); border: 1px solid var(--border);
+  border-radius: 10px; overflow-x: auto;
+  padding: 14px 16px 14px 16px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 12.5px; line-height: 1.65;
+  color: var(--ink);
+}
+pre.has-lang { padding-top: 32px; }
+.copy-btn {
+  position: absolute; top: 8px; right: 8px;
+  width: 28px; height: 28px; display: grid; place-items: center;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 6px; color: var(--muted); cursor: pointer;
+  transition: all 140ms; opacity: 0;
+}
+.code-block-wrap:hover .copy-btn { opacity: 1; }
+.copy-btn:hover { border-color: var(--gold); color: var(--gold-deep); }
+.copy-btn svg { width: 12px; height: 12px; }
+.copy-btn.copied { color: #2F8B52; border-color: #2F8B52; }
+
+/* ── CALLOUTS ─────────────────────────────────────────────────────────────── */
+.callout {
+  border-radius: 10px; padding: 14px 16px; margin: 20px 0;
+  display: flex; gap: 12px; align-items: flex-start;
+}
+.callout-info { background: var(--info-bg); border: 1px solid var(--info-border); }
+.callout-warn { background: var(--warn-bg); border: 1px solid var(--warn-border); }
+.callout-icon { flex-shrink: 0; margin-top: 1px; }
+.callout-info .callout-icon { color: #3A6FA8; }
+.callout-warn .callout-icon { color: var(--gold-deep); }
+.callout-icon svg { width: 15px; height: 15px; }
+.callout p { margin: 0; font-size: 13.5px; color: var(--ink-2); }
+.callout strong { color: var(--ink); }
+
+/* ── TABLES ───────────────────────────────────────────────────────────────── */
+.table-wrap {
+  border-radius: 10px; border: 1px solid var(--border);
+  overflow: hidden; margin: 16px 0; overflow-x: auto;
+}
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+thead { background: var(--surface-2); border-bottom: 1px solid var(--border); }
+th {
+  padding: 10px 14px; text-align: left;
+  font-size: 10.5px; font-weight: 600; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--muted);
+  white-space: nowrap;
+}
+td { padding: 9px 14px; border-bottom: 1px solid var(--hairline); color: var(--ink-2); }
+tr:last-child td { border-bottom: none; }
+tbody tr:nth-child(even) { background: var(--surface-2); }
+td code { font-size: 11.5px; }
+td strong { color: var(--ink); }
+.check { color: #2F8B52; font-size: 14px; }
+.dash { color: var(--muted-2); }
+
+/* ── PLATFORM CARDS ───────────────────────────────────────────────────────── */
+.platform-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 20px 0; }
+.platform-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  padding: 18px; transition: all 160ms; cursor: default;
+}
+.platform-card:hover { box-shadow: var(--shadow-lift); border-color: var(--border-2); }
+.platform-card-icon {
+  width: 36px; height: 36px; border-radius: 9px; background: var(--bg-2);
+  border: 1px solid var(--border); display: grid; place-items: center;
+  margin-bottom: 12px; color: var(--gold-deep);
+}
+.platform-card-icon svg { width: 18px; height: 18px; }
+.platform-card-name {
+  font-family: 'Playfair Display', serif; font-size: 16px; font-weight: 500;
+  color: var(--ink); margin-bottom: 4px;
+}
+.platform-card-desc { font-size: 12.5px; color: var(--muted); line-height: 1.5; margin-bottom: 10px; }
+.platform-badge {
+  display: inline-block; font-size: 10.5px; font-weight: 600; letter-spacing: 0.1em;
+  text-transform: uppercase; padding: 3px 7px; border-radius: 5px;
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+}
+.platform-badge.badge-full { background: var(--gold-wash); border-color: color-mix(in oklab, var(--gold) 40%, var(--border)); color: var(--gold-deep); }
+
+/* ── FILE TREE ────────────────────────────────────────────────────────────── */
+.file-tree {
+  background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px;
+  padding: 16px 20px; margin: 16px 0;
+  font-family: 'JetBrains Mono', monospace; font-size: 12.5px;
+  line-height: 1.8; color: var(--ink);
+  overflow-x: auto;
+}
+.file-tree .dir { color: var(--gold-deep); font-weight: 500; }
+.file-tree .comment { color: var(--muted); font-size: 11px; margin-left: 8px; }
+
+/* ── SCOPE TABLE (memory) ─────────────────────────────────────────────────── */
+.scope-row td:first-child { font-weight: 600; color: var(--ink); }
+
+/* ── COMMAND REFERENCE ────────────────────────────────────────────────────── */
+.cmd-grid { display: grid; grid-template-columns: auto 1fr; gap: 2px 0; margin: 14px 0; }
+.cmd-row { display: contents; }
+.cmd-name { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; color: var(--ink); background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px; padding: 7px 12px; margin: 2px 8px 2px 0; white-space: nowrap; }
+.cmd-desc { font-size: 13px; color: var(--ink-2); padding: 8px 0 8px 4px; border-bottom: 1px solid var(--hairline); display: flex; align-items: center; }
+
+/* ── BEST PRACTICES ───────────────────────────────────────────────────────── */
+.bp-list { list-style: none; padding: 0; margin: 16px 0; }
+.bp-list li { display: flex; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--hairline); align-items: flex-start; }
+.bp-list li:last-child { border-bottom: none; }
+.bp-num { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 500; color: var(--gold); line-height: 1; min-width: 28px; padding-top: 1px; }
+.bp-content strong { display: block; font-size: 14px; color: var(--ink); margin-bottom: 3px; }
+.bp-content span { font-size: 13px; color: var(--muted); }
+
+/* ── FOOTER ───────────────────────────────────────────────────────────────── */
+.doc-footer {
+  border-top: 1px solid var(--hairline); padding: 32px clamp(32px, 5vw, 72px);
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+}
+.doc-footer-left { font-size: 13px; color: var(--muted); }
+.doc-footer-right { display: flex; gap: 14px; }
+.doc-footer-right a { font-size: 13px; color: var(--muted); }
+.doc-footer-right a:hover { color: var(--gold-deep); }
+
+/* ── RESPONSIVE ───────────────────────────────────────────────────────────── */
+@media (max-width: 860px) {
+  .app-shell { grid-template-columns: 1fr; }
+  .sidebar { display: none; }
+}
+
+/* ── SCROLL ANIMATIONS ────────────────────────────────────────────────────── */
+.doc-section { opacity: 0; transform: translateY(12px); transition: opacity 0.4s ease, transform 0.4s ease; }
+.doc-section.visible { opacity: 1; transform: none; }
+</style>
+</head>
+<body>
+
+<!-- ── TOPBAR ─────────────────────────────────────────────────────────────── -->
+<header class="topbar">
+  <div class="topbar-brand">
+    <span class="brand-dot"></span>
+    Claude Code
+  </div>
+  <span class="topbar-tag">Tutorial</span>
+  <div class="topbar-actions">
+    <a href="https://code.claude.com/docs/en/overview" target="_blank" class="topbar-docs-link">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3h7v7M21 3l-9 9M10 5H5a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2v-5"/></svg>
+      Official Docs
+    </a>
+    <button class="icon-btn" id="theme-toggle" title="Toggle theme">
+      <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- ── APP SHELL ──────────────────────────────────────────────────────────── -->
+<div class="app-shell">
+
+  <!-- ── SIDEBAR ──────────────────────────────────────────────────────────── -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-group">
+      <div class="sidebar-group-label">Getting Started</div>
+      <a href="javascript:void(0)" data-scroll="overview" data-section="overview"><span class="nav-num">01</span> What is Claude Code?</a>
+      <a href="javascript:void(0)" data-scroll="surfaces" data-section="surfaces"><span class="nav-num">02</span> Surfaces & Platforms</a>
+      <a href="javascript:void(0)" data-scroll="install" data-section="install"><span class="nav-num">03</span> Installation</a>
+    </div>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-group">
+      <div class="sidebar-group-label">Configuration</div>
+      <a href="javascript:void(0)" data-scroll="claude-dir" data-section="claude-dir"><span class="nav-num">04</span> .claude Directory</a>
+      <a href="javascript:void(0)" data-scroll="memory" data-section="memory"><span class="nav-num">05</span> CLAUDE.md Memory</a>
+      <a href="javascript:void(0)" data-scroll="auto-memory" data-section="auto-memory"><span class="nav-num">06</span> Auto Memory</a>
+      <a href="javascript:void(0)" data-scroll="skills" data-section="skills"><span class="nav-num">07</span> Skills</a>
+    </div>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-group">
+      <div class="sidebar-group-label">Features</div>
+      <a href="javascript:void(0)" data-scroll="commands" data-section="commands"><span class="nav-num">08</span> Slash Commands</a>
+      <a href="javascript:void(0)" data-scroll="mcp" data-section="mcp"><span class="nav-num">09</span> MCP Integrations</a>
+      <a href="javascript:void(0)" data-scroll="hooks" data-section="hooks"><span class="nav-num">10</span> Hooks & Automation</a>
+      <a href="javascript:void(0)" data-scroll="permissions" data-section="permissions"><span class="nav-num">11</span> Permission Modes</a>
+      <a href="javascript:void(0)" data-scroll="agents" data-section="agents"><span class="nav-num">12</span> Agents & Subagents</a>
+    </div>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-group">
+      <div class="sidebar-group-label">Reference</div>
+      <a href="javascript:void(0)" data-scroll="workflows" data-section="workflows"><span class="nav-num">13</span> Common Workflows</a>
+      <a href="javascript:void(0)" data-scroll="cli-ref" data-section="cli-ref"><span class="nav-num">14</span> CLI Cheatsheet</a>
+      <a href="javascript:void(0)" data-scroll="comparison" data-section="comparison"><span class="nav-num">15</span> Platform Comparison</a>
+      <a href="javascript:void(0)" data-scroll="best-practices" data-section="best-practices"><span class="nav-num">16</span> Best Practices</a>
+    </div>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-group">
+      <div class="sidebar-group-label">Downloads</div>
+      <a href="javascript:void(0)" data-scroll="sample-files" data-section="sample-files"><span class="nav-num">↓</span> Sample Files</a>
+    </div>
+  </nav>
+
+  <!-- ── MAIN ─────────────────────────────────────────────────────────────── -->
+  <main class="main">
+
+    <!-- HERO -->
+    <div class="hero">
+      <div class="hero-eyebrow">
+        <span class="hero-eyebrow-dot"></span>
+        <span class="hero-eyebrow-label">Comprehensive Tutorial · v2.1.x · May 2026</span>
+      </div>
+      <h1>The complete guide to <em>Claude Code.</em></h1>
+      <p class="hero-lede">
+        Claude Code is Anthropic's agentic coding tool — it reads your codebase, edits files,
+        runs commands, and orchestrates multi-agent teams. This guide covers every surface,
+        configuration system, and workflow.
+      </p>
+    </div>
+
+    <!-- TOC -->
+    <div class="toc-strip">
+      <div class="toc-strip-label">
+        <span class="toc-dot"></span>
+        Contents
+      </div>
+      <ol class="toc-list">
+        <li><a href="javascript:void(0)" data-scroll="overview"><span class="toc-num">01</span>Overview — what is Claude Code?</a></li>
+        <li><a href="javascript:void(0)" data-scroll="surfaces"><span class="toc-num">02</span>Surfaces &amp; Platforms — CLI, VS Code, Desktop, Web, JetBrains</a></li>
+        <li><a href="javascript:void(0)" data-scroll="install"><span class="toc-num">03</span>Installation &amp; Authentication</a></li>
+        <li><a href="javascript:void(0)" data-scroll="claude-dir"><span class="toc-num">04</span>The .claude directory — project &amp; global layout</a></li>
+        <li><a href="javascript:void(0)" data-scroll="memory"><span class="toc-num">05</span>CLAUDE.md memory files — scopes, rules, loading</a></li>
+        <li><a href="javascript:void(0)" data-scroll="auto-memory"><span class="toc-num">06</span>Auto Memory — Claude takes its own notes</a></li>
+        <li><a href="javascript:void(0)" data-scroll="skills"><span class="toc-num">07</span>Skills — reusable slash commands with dynamic context</a></li>
+        <li><a href="javascript:void(0)" data-scroll="commands"><span class="toc-num">08</span>Slash Commands — built-in &amp; bundled</a></li>
+        <li><a href="javascript:void(0)" data-scroll="mcp"><span class="toc-num">09</span>MCP Integrations — extend with external tools</a></li>
+        <li><a href="javascript:void(0)" data-scroll="hooks"><span class="toc-num">10</span>Hooks &amp; Automation — headless, CI/CD, scheduled tasks</a></li>
+        <li><a href="javascript:void(0)" data-scroll="permissions"><span class="toc-num">11</span>Permission Modes — control what Claude can do</a></li>
+        <li><a href="javascript:void(0)" data-scroll="agents"><span class="toc-num">12</span>Agents &amp; Subagents — parallel work, worktrees</a></li>
+        <li><a href="javascript:void(0)" data-scroll="workflows"><span class="toc-num">13</span>Common Workflows — practical everyday prompts</a></li>
+        <li><a href="javascript:void(0)" data-scroll="cli-ref"><span class="toc-num">14</span>CLI Cheatsheet — every flag at a glance</a></li>
+        <li><a href="javascript:void(0)" data-scroll="comparison"><span class="toc-num">15</span>Platform Comparison — feature matrix</a></li>
+        <li><a href="javascript:void(0)" data-scroll="best-practices"><span class="toc-num">16</span>Best Practices — hard-won patterns</a></li>
+      </ol>
+    </div>
+
+    <!-- DOWNLOADS STRIP -->
+    <div class="downloads-strip" id="sample-files-strip">
+      <span class="downloads-strip-label">Sample Files</span>
+      <a class="dl-btn" data-file="CLAUDE.project.md" download="CLAUDE.project.md">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        CLAUDE.project.md
+      </a>
+      <a class="dl-btn" data-file="CLAUDE.user.md" download="CLAUDE.user.md">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        CLAUDE.user.md
+      </a>
+      <a class="dl-btn" data-file="CLAUDE.local.md" download="CLAUDE.local.md">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        CLAUDE.local.md
+      </a>
+      <a class="dl-btn" data-file="settings.json" download="settings.json">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        settings.json
+      </a>
+      <a class="dl-btn" data-file=".claudeignore" download=".claudeignore">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        .claudeignore
+      </a>
+      <a class="dl-btn" data-file="rules-python.md" download="rules-python.md">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        rules-python.md
+      </a>
+      <a class="dl-btn" data-file="skill-pr-review.md" download="skill-pr-review.md">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        skill-pr-review.md
+      </a>
+      <a class="dl-btn" data-file="skill-deploy-staging.md" download="skill-deploy-staging.md">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        skill-deploy.md
+      </a>
+      <a class="dl-btn" data-file="skill-changelog.md" download="skill-changelog.md">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        skill-changelog.md
+      </a>
+    </div>
+
+    <div class="content-wrap">
+
+      <!-- ── 01 OVERVIEW ─────────────────────────────────────────────────── -->
+      <section class="doc-section" id="overview">
+        <div class="section-eyebrow">01 · Overview</div>
+        <h2 class="section-heading">What is Claude Code?</h2>
+        <p class="section-lede">An agentic coding tool that reads your codebase, edits files autonomously, runs commands, and works across your entire development workflow.</p>
+
+        <p>Unlike a chat assistant, Claude Code operates <strong>agentically</strong> — it plans multi-step tasks, makes changes across many files, runs tests, creates commits, and orchestrates teams of subagents in parallel. It's less "AI autocomplete" and more "AI engineer."</p>
+
+        <p>Key capabilities include reading your entire codebase for context, editing files across multiple paths in one session, running shell commands and tests, integrating directly with git (commits, PRs, branches), and spawning parallel subagents for large tasks.</p>
+
+        <div class="callout callout-info">
+          <span class="callout-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></span>
+          <p>All five surfaces (Terminal, VS Code, Desktop, Web, JetBrains) share the same underlying engine. Your <code>CLAUDE.md</code> files and <code>.claude/</code> directory work identically across all of them.</p>
+        </div>
+      </section>
+
+      <!-- ── 02 SURFACES ─────────────────────────────────────────────────── -->
+      <section class="doc-section" id="surfaces">
+        <div class="section-eyebrow">02 · Surfaces & Platforms</div>
+        <h2 class="section-heading">Five ways to run Claude Code.</h2>
+        <p class="section-lede">Pick the surface that fits your workflow. They all share the same engine — the differences are UI, convenience features, and a few platform-exclusive capabilities.</p>
+
+        <div class="platform-grid">
+          <div class="platform-card">
+            <div class="platform-card-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            </div>
+            <div class="platform-card-name">Terminal CLI</div>
+            <div class="platform-card-desc">The full-featured interface. Every feature available here first. Supports headless CI mode, hooks, and third-party LLM providers.</div>
+            <span class="platform-badge badge-full">Full Power</span>
+          </div>
+          <div class="platform-card">
+            <div class="platform-card-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 9l6 6M15 9l-6 6"/></svg>
+            </div>
+            <div class="platform-card-name">VS Code Extension</div>
+            <div class="platform-card-desc">A bridge between the CLI engine and VS Code's UI. Adds inline diffs, @-mentions, plan review, and conversation history.</div>
+            <span class="platform-badge">IDE Bridge</span>
+          </div>
+          <div class="platform-card">
+            <div class="platform-card-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            </div>
+            <div class="platform-card-name">Desktop App</div>
+            <div class="platform-card-desc">Standalone GUI with parallel session sidebar, visual diffs, live app preview, scheduled tasks, and GitHub PR monitoring.</div>
+            <span class="platform-badge">GUI · Paid</span>
+          </div>
+          <div class="platform-card">
+            <div class="platform-card-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 010 20M12 2a15.3 15.3 0 000 20"/></svg>
+            </div>
+            <div class="platform-card-name">Web (claude.ai/code)</div>
+            <div class="platform-card-desc">No local install. Work on repos you don't have locally, run parallel tasks, and check back on long-running jobs.</div>
+            <span class="platform-badge">No Install · Paid</span>
+          </div>
+          <div class="platform-card">
+            <div class="platform-card-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </div>
+            <div class="platform-card-name">JetBrains</div>
+            <div class="platform-card-desc">Plugin for IntelliJ IDEA, PyCharm, WebStorm and other JetBrains IDEs. Interactive diff viewing and selection context sharing.</div>
+            <span class="platform-badge">IDE Plugin</span>
+          </div>
+        </div>
+
+        <h3 class="subsection-heading">The VS Code extension: what it actually does</h3>
+        <p>The biggest misunderstanding about the VS Code extension is that it's a standalone chat interface like GitHub Copilot's chat panel. <strong>It's not.</strong> You still type prompts in the integrated terminal. The extension is a bridge that adds three meaningful things to the terminal-based workflow:</p>
+        <ul>
+          <li><strong>Inline diff viewer</strong> — when Claude modifies a file, changes open in VS Code's native diff viewer. Review, accept, or reject with a click instead of reading terminal output.</li>
+          <li><strong>Selection context</strong> — highlight code in the editor and the extension automatically adds it to Claude's context. No copy-paste into the terminal needed.</li>
+          <li><strong>Plan review</strong> — before Claude executes, you can review and edit its plan.</li>
+        </ul>
+        <div class="callout callout-warn">
+          <span class="callout-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+          <p><strong>Auto-install:</strong> The VS Code extension installs itself the first time you run <code>claude</code> from the VS Code terminal. You don't need to install it manually, though you can via the Extensions marketplace.</p>
+        </div>
+
+        <h3 class="subsection-heading">Desktop app exclusives</h3>
+        <p>The Desktop app has several features that don't exist in any other surface:</p>
+        <ul>
+          <li>Sidebar for managing multiple parallel sessions side by side</li>
+          <li>Drag-and-drop layout with integrated terminal + file editor</li>
+          <li>Live app preview pane</li>
+          <li>GitHub PR monitoring with auto-merge</li>
+          <li><strong>Local scheduled tasks</strong> — run on your machine with access to local files and tools (vs. Anthropic-hosted schedules in CLI/Web)</li>
+        </ul>
+      </section>
+
+      <!-- ── 03 INSTALLATION ─────────────────────────────────────────────── -->
+      <section class="doc-section" id="install">
+        <div class="section-eyebrow">03 · Installation</div>
+        <h2 class="section-heading">Up in under a minute.</h2>
+        <p class="section-lede">The native installer is the recommended path. It auto-updates and handles all platform differences.</p>
+
+        <h3 class="subsection-heading-3">Native Install (Recommended)</h3>
+        <div class="code-block-wrap">
+          <span class="code-block-lang">macOS · Linux · WSL</span>
+          <pre class="has-lang">curl -fsSL https://claude.ai/install.sh | bash</pre>
+          <button class="copy-btn" onclick="copyCode(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+        </div>
+        <div class="code-block-wrap">
+          <span class="code-block-lang">Windows · PowerShell</span>
+          <pre class="has-lang">irm https://claude.ai/install.ps1 | iex</pre>
+          <button class="copy-btn" onclick="copyCode(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+        </div>
+        <div class="code-block-wrap">
+          <span class="code-block-lang">Windows · CMD</span>
+          <pre class="has-lang">curl -fsSL https://claude.ai/install.cmd -o install.cmd && install.cmd && del install.cmd</pre>
+          <button class="copy-btn" onclick="copyCode(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+        </div>
+
+        <h3 class="subsection-heading-3">Homebrew (macOS)</h3>
+        <div class="code-block-wrap">
+          <pre># Stable channel (~1 week behind, skips regressions):
+brew install --cask claude-code
+
+# Latest channel:
+brew install --cask claude-code@latest</pre>
+          <button class="copy-btn" onclick="copyCode(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+        </div>
+        <div class="callout callout-warn">
+          <span class="callout-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+          <p><strong>Homebrew does not auto-update.</strong> Run <code>brew upgrade claude-code</code> periodically to get the latest version.</p>
+        </div>
+
+        <h3 class="subsection-heading-3">WinGet (Windows)</h3>
+        <div class="code-block-wrap">
+          <pre>winget install Anthropic.ClaudeCode</pre>
+          <button class="copy-btn" onclick="copyCode(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+        </div>
+
+        <h3 class="subsection-heading-3">Linux package managers</h3>
+        <p>apt, dnf, and apk are also supported for Debian, Fedora, RHEL, and Alpine. See the <a href="https://code.claude.com/docs/en/setup" target="_blank">advanced setup docs</a>.</p>
+
+        <h3 class="subsection-heading">First launch & authentication</h3>
+        <div class="code-block-wrap">
+          <pre>cd your-project
+claude</pre>
+          <button class="copy-btn" onclick="copyCode(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+        </div>
+        <p>On first launch, you're prompted to authenticate via <strong>OAuth</strong> (opens a browser window, recommended) or an <strong>API key</strong> (set <code>ANTHROPIC_API_KEY</code> environment variable). After that, just run <code>claude</code> from any project.</p>
+        <p>The Terminal CLI and VS Code extension also support <strong>third-party LLM providers</strong> (OpenAI-compatible endpoints). The Desktop app and Web surface require an Anthropic subscription.</p>
+      </section>
+
+      <!-- ── 04 .CLAUDE DIRECTORY ────────────────────────────────────────── -->
+      <section class="doc-section" id="claude-dir">
+        <div class="section-eyebrow">04 · Core Concepts</div>
+        <h2 class="section-heading">The <code style="font-size:0.85em">.claude</code> directory.</h2>
+        <p class="section-lede">Every project can have a <code>.claude/</code> directory at its root. This is the single source of truth for project-level Claude configuration.</p>
+
+        <h3 class="subsection-heading-3">Project structure</h3>
+        <div class="file-tree">
+<span class="dir">your-project/</span>
+├── <span class="dir">.claude/</span>
+│   ├── CLAUDE.md          <span class="comment">← project instructions (alternative location)</span>
+│   ├── CLAUDE.local.md    <span class="comment">← your personal overrides (add to .gitignore)</span>
+│   ├── settings.json      <span class="comment">← project-level settings (MCP, hooks, permissions)</span>
+│   ├── <span class="dir">rules/</span>             <span class="comment">← path-scoped instruction files</span>
+│   │   ├── python.md      <span class="comment">← loads when Claude reads any .py file</span>
+│   │   └── tests.md       <span class="comment">← loads when Claude reads files in tests/</span>
+│   └── <span class="dir">skills/</span>            <span class="comment">← project-scoped custom skills</span>
+│       └── <span class="dir">deploy/</span>
+│           └── SKILL.md   <span class="comment">← creates /deploy command</span>
+├── CLAUDE.md              <span class="comment">← project instructions (root-level alternative)</span>
+└── CLAUDE.local.md        <span class="comment">← personal local overrides (root-level alternative)</span>
+        </div>
+
+        <h3 class="subsection-heading-3">Global user config (~/.claude/)</h3>
+        <div class="file-tree">
+<span class="dir">~/.claude/</span>
+├── CLAUDE.md              <span class="comment">← your instructions for ALL projects</span>
+├── settings.json          <span class="comment">← your global settings</span>
+├── <span class="dir">skills/</span>                <span class="comment">← personal skills (available in all projects)</span>
+│   └── <span class="dir">pr-review/</span>
+│       └── SKILL.md       <span class="comment">← creates /pr-review command everywhere</span>
+└── <span class="dir">memory/</span>                <span class="comment">← auto memory storage (managed by Claude)</span>
+        </div>
+      </section>
+
+      <!-- ── 05 MEMORY ───────────────────────────────────────────────────── -->
+      <section class="doc-section" id="memory">
+        <div class="section-eyebrow">05 · Memory System</div>
+        <h2 class="section-heading">CLAUDE.md files.</h2>
+        <p class="section-lede">Each session starts with a fresh context window. CLAUDE.md files give Claude persistent instructions that survive across sessions. You write them; Claude reads them at startup.</p>
+
+        <h3 class="subsection-heading">Memory scopes</h3>
+        <p>Files are loaded broadest-to-most-specific, so project instructions appear in context after user instructions.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Scope</th><th>Location</th><th>Shared With</th></tr>
+            </thead>
+            <tbody class="scope-row">
+              <tr><td><strong>Managed policy</strong> (org-wide)</td><td><code>/Library/Application Support/ClaudeCode/CLAUDE.md</code> (macOS)<br><code>/etc/claude-code/CLAUDE.md</code> (Linux)<br><code>C:\Program Files\ClaudeCode\CLAUDE.md</code> (Windows)</td><td>All org users</td></tr>
+              <tr><td><strong>User instructions</strong></td><td><code>~/.claude/CLAUDE.md</code></td><td>Just you, all projects</td></tr>
+              <tr><td><strong>Project instructions</strong></td><td><code>./CLAUDE.md</code> or <code>./.claude/CLAUDE.md</code></td><td>Team via source control</td></tr>
+              <tr><td><strong>Local overrides</strong></td><td><code>./CLAUDE.local.md</code></td><td>Just you, current project</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="subsection-heading">What to put in CLAUDE.md</h3>
+        <p>Add something when:</p>
+        <ul>
+          <li>Claude makes the <strong>same mistake twice</strong></li>
+          <li>You type the <strong>same correction across sessions</strong></li>
+          <li>A new teammate would need this context to be productive</li>
+          <li>A code review catches something Claude should have known</li>
+        </ul>
+        <p>Keep entries <strong>short and factual</strong>: build commands, naming conventions, project layout, "always do X" rules. Multi-step procedures belong in a <a href="javascript:void(0)" data-scroll="skills">Skill</a> instead. Long files waste context.</p>
+
+        <h3 class="subsection-heading">Loading behavior</h3>
+        <ul>
+          <li>Files in the working directory hierarchy load <strong>fully at startup</strong></li>
+          <li>Files in subdirectories load <strong>on demand</strong> when Claude reads files there</li>
+          <li>Auto memory is capped at the first <strong>200 lines or 25KB</strong></li>
+        </ul>
+
+        <div class="callout callout-info">
+          <span class="callout-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></span>
+          <p>Run <code>/init</code> in any new project to auto-generate a starter <code>CLAUDE.md</code> from your codebase. It's a great way to bootstrap the file.</p>
+        </div>
+
+        <h3 class="subsection-heading">Path-scoped rules (.claude/rules/)</h3>
+        <p>For large projects, break instructions into topic-specific files in <code>.claude/rules/</code>. Rules let you scope instructions to specific file types or subdirectories — keeping your root CLAUDE.md short while still giving Claude file-type-specific guidance.</p>
+        <div class="code-block-wrap">
+          <span class="code-block-lang">Example: .claude/rules/python.md</span>
+          <pre class="has-lang"><!-- This file loads when Claude reads any .py file -->
+
+## Python Conventions
+
+- Use `uv` for all package operations (not pip, not poetry)
+- All functions must have complete type hints
+- Use `X | None` over `Optional[X]` (Python 3.10+)
+- Never use bare `except:` — always catch specific exceptions
+- Run before committing: `ruff check --fix src/ && ruff format src/`</pre>
+          <button class="copy-btn" onclick="copyCode(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+        </div>
+      </section>
+
+      <!-- ── 06 AUTO MEMORY ──────────────────────────────────────────────── -->
+      <section class="doc-section" id="auto-memory">
+        <div class="section-eyebrow">06 · Auto Memory</div>
+        <h2 class="section-heading">Claude takes its own notes.</h2>
+        <p class="section-lede">Auto memory lets Claude accumulate learnings from your corrections and preferences — without you having to manually edit CLAUDE.md.</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th></th><th>CLAUDE.md files</th><th>Auto Memory</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Who writes it</strong></td><td>You</td><td>Claude</td></tr>
+              <tr><td><strong>What it contains</strong></td><td>Instructions and rules</td><td>Learnings and patterns</td></tr>
+              <tr><td><strong>Scope</strong></td><td>Project, user, or org</td><td>Per repository, shared across worktrees</td></tr>
+              <tr><td><strong>Loaded into</strong></td><td>Every session (full)</td><td>Every session (first 200 lines or 25KB)</td></tr>
+              <tr><td><strong>Best for</strong></td><td>Coding standards, conventions, architecture</td><td>Build commands, debugging insights, your preferences</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>Auto memory is enabled by default. To trigger it, just correct Claude naturally in conversation:</p>
+        <div class="code-block-wrap">
+          <span class="code-block-lang">In conversation</span>
+          <pre class="has-lang">You: Don't use semicolons in JavaScript files — we have ESLint for that.
+Claude: Got it, I'll skip semicolons. [records this for future sessions]</pre>
+        </div>
+        <p>Subagents can also maintain their own auto memory. See <a href="https://code.claude.com/docs/en/sub-agents#enable-persistent-memory" target="_blank">subagent configuration docs</a>.</p>
+      </section>
+
+      <!-- ── 07 SKILLS ───────────────────────────────────────────────────── -->
+      <section class="doc-section" id="skills">
+        <div class="section-eyebrow">07 · Skills</div>
+        <h2 class="section-heading">Reusable instruction sets.</h2>
+        <p class="section-lede">Skills are like custom slash commands with superpowers. Create a SKILL.md file and Claude adds it to its toolkit — invoked on demand or automatically when relevant.</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th></th><th>CLAUDE.md</th><th>Skills</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Loaded</strong></td><td>Every session (always in context)</td><td>Only when invoked or relevant</td></tr>
+              <tr><td><strong>Best for</strong></td><td>Short rules, conventions, facts</td><td>Multi-step procedures, checklists</td></tr>
+              <tr><td><strong>Context cost</strong></td><td>Always consumes context</td><td>Loads only when needed</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="subsection-heading">Creating a skill</h3>
+        <div class="code-block-wrap">
+          <span class="code-block-lang">Directory structure</span>
+          <pre class="has-lang"># Personal skill (all projects):
+~/.claude/skills/my-skill/SKILL.md
+
+# Project skill (team-shared via source control):
+./.claude/skills/my-skill/SKILL.md</pre>
+        </div>
+
+        <p>Every SKILL.md has two parts: YAML frontmatter with a <code>description</code> (used to auto-invoke when relevant), and markdown content with the instructions Claude follows.</p>
+
+        <div class="code-block-wrap">
+          <span class="code-block-lang">SKILL.md template</span>
+          <pre class="has-lang">---
+description: >
+  One-sentence description. Claude uses this to decide when to
+  auto-invoke the skill. Be specific about trigger conditions.
+---
+
+## Dynamic context (runs before Claude reads this)
+!`git status --short`
+
+## Instructions
+
+Step-by-step instructions for Claude to follow.
+Multi-step procedures, checklists, etc.
+</pre>
+          <button class="copy-btn" onclick="copyCode(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+        </div>
+
+        <h3 class="subsection-heading">Dynamic context injection</h3>
+        <p>Use <code>!`command`</code> syntax to inject live shell output before Claude reads the skill. This grounds instructions in real data — your actual git diff, test results, environment variables, etc.</p>
+        <div class="code-block-wrap">
+          <pre>## Current git status
+!`git status --short`
+
+## Changed files since last release
+!`git diff $(git describe --tags --abbrev=0)..HEAD --name-only`</pre>
+        </div>
+
+        <h3 class="subsection-heading">Invoking skills</h3>
+        <div class="code-block-wrap">
+          <pre>/pr-review                  # Direct invocation by skill name
+What changed in my repo?    # Claude auto-invokes if description matches</pre>
+        </div>
+
+        <h3 class="subsection-heading">Skill scopes</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Location</th><th>Available To</th></tr></thead>
+            <tbody>
+              <tr><td><code>~/.claude/skills/</code></td><td>You, all projects</td></tr>
+              <tr><td><code>./.claude/skills/</code></td><td>Everyone on the project (via source control)</td></tr>
+              <tr><td>Org policy directory</td><td>All users in the organization</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-info">
+          <span class="callout-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></span>
+          <p><strong>Legacy note:</strong> <code>.claude/commands/</code> still works and is equivalent to <code>.claude/skills/</code>. Files in either location create the same slash commands. Skills follow the open <a href="https://agentskills.io" target="_blank">Agent Skills</a> standard.</p>
+        </div>
+      </section>
+
+      <!-- ── 08 COMMANDS ─────────────────────────────────────────────────── -->
+      <section class="doc-section" id="commands">
+        <div class="section-eyebrow">08 · Slash Commands</div>
+        <h2 class="section-heading">Built-in commands.</h2>
+        <p class="section-lede">Available in every session, regardless of what's in your .claude directory.</p>
+
+        <h3 class="subsection-heading-3">Core commands</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Command</th><th>Purpose</th></tr></thead>
+            <tbody>
+              <tr><td><code>/help</code></td><td>Show all available commands</td></tr>
+              <tr><td><code>/init</code></td><td>Auto-generate a CLAUDE.md for the current project</td></tr>
+              <tr><td><code>/cost</code></td><td>Show token usage and cost for this session</td></tr>
+              <tr><td><code>/compact</code></td><td>Compress conversation history to save context</td></tr>
+              <tr><td><code>/clear</code></td><td>Clear conversation history</td></tr>
+              <tr><td><code>/schedule</code></td><td>Create a scheduled/recurring task</td></tr>
+              <tr><td><code>/goal</code></td><td>Set a persistent goal for the session</td></tr>
+              <tr><td><code>/loop</code></td><td>Repeat a prompt within a session for quick polling</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3 class="subsection-heading-3">Bundled skills (prompt-based)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Command</th><th>Purpose</th></tr></thead>
+            <tbody>
+              <tr><td><code>/simplify</code></td><td>Simplify selected or described code</td></tr>
+              <tr><td><code>/debug</code></td><td>Debug a failing test or error message</td></tr>
+              <tr><td><code>/batch</code></td><td>Run a task across multiple files</td></tr>
+              <tr><td><code>/claude-api</code></td><td>Helper for Anthropic API usage patterns</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ── 09 MCP ───────────────────────────────────────────────────────── -->
+      <section class="doc-section" id="mcp">
+        <div class="section-eyebrow">09 · MCP</div>
+        <h2 class="section-heading">Model Context Protocol.</h2>
+        <p class="section-lede">MCP servers extend Claude Code with external tools — databases, APIs, GitHub, Slack, and more. Install a server and its tools become available in every session.</p>
+
+        <h3 class="subsection-heading">Adding a server via CLI</h3>
+        <div class="code-block-wrap">
+          <pre># Add globally (available in all projects):
+claude mcp add github -- npx -y @modelcontextprotocol/server-github
+
+# Add for current project only:
+claude mcp add postgres --scope project -- npx -y @modelcontextprotocol/server-postgres
+
+# List configured servers:
+claude mcp list
+
+# Remove a server:
+claude mcp remove github</pre>
+          <button class="copy-btn" onclick="copyCode(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+        </div>
+
+        <h3 class="subsection-heading">Configuring in settings.json</h3>
+        <div class="code-block-wrap">
+          <span class="code-block-lang">.claude/settings.json</span>
+          <pre class="has-lang">{
+  "mcpServers": {
+    "github": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}"
+      }
+    },
+    "postgres": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-postgres"],
+      "env": {
+        "POSTGRES_CONNECTION_STRING": "${DATABASE_URL}"
+      }
+    }
+  }
+}</pre>
+          <button class="copy-btn" onclick="copyCode(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+        </div>
+
+        <p>Browse and install community plugins with <code>claude plugins</code>.</p>
+      </section>
+
+      <!-- ── 10 HOOKS ────────────────────────────────────────────────────── -->
+      <section class="doc-section" id="hooks">
+        <div class="section-eyebrow">10 · Hooks & Automation</div>
+        <h2 class="section-heading">Automate around Claude.</h2>
+        <p class="section-lede">Hooks run shell commands at specific points in Claude's workflow. Use them to log actions, send notifications, or gate tool calls.</p>
+
+        <h3 class="subsection-heading">Hook lifecycle events</h3>
+        <div class="code-block-wrap">
+          <span class="code-block-lang">.claude/settings.json</span>
+          <pre class="has-lang">{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo \"[claude] Running: $CLAUDE_TOOL_INPUT\" >> ~/.claude/audit.log"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "osascript -e 'display notification \"Claude finished\" with title \"Claude Code\"'"
+          }
+        ]
+      }
+    ]
+  }
+}</pre>
+          <button class="copy-btn" onclick="copyCode(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+        </div>
+
+        <h3 class="subsection-heading">Headless / CI mode</h3>
+        <p>Use <code>--print</code> for non-interactive use in scripts and CI pipelines:</p>
+        <div class="code-block-wrap">
+          <pre># Output to stdout and exit immediately:
+claude --print "write tests for src/auth.js"
+
+# Pipe to another tool:
+claude --print "summarize changes" | slack-notify
+
+# Security scan on diff:
+claude --print "review staged changes for security issues" | grep -i "WARNING\|CRITICAL"</pre>
+          <button class="copy-btn" onclick="copyCode(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+        </div>
+
+        <h3 class="subsection-heading">Scheduled tasks</h3>
+        <p>Create recurring tasks from the CLI (<code>/schedule</code>) or Desktop app. Two types:</p>
+        <ul>
+          <li><strong>Anthropic-managed</strong> (CLI / Web) — run on Anthropic infrastructure, work even when your computer is off. Also trigger on API calls or GitHub events.</li>
+          <li><strong>Desktop-managed</strong> (Desktop app) — run on your local machine, with direct access to local files and tools.</li>
+        </ul>
+      </section>
+
+      <!-- ── 11 PERMISSIONS ──────────────────────────────────────────────── -->
+      <section class="doc-section" id="permissions">
+        <div class="section-eyebrow">11 · Permission Modes</div>
+        <h2 class="section-heading">Control what Claude can do.</h2>
+        <p class="section-lede">Claude prompts for approval before potentially destructive actions. Configure the trust level based on your context.</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Mode</th><th>Behavior</th><th>When to use</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Default</strong></td><td>Prompts before file writes, shell commands, git operations</td><td>Always. The safe default.</td></tr>
+              <tr><td><strong>Auto-accept edits</strong></td><td>File edits accepted automatically; shell commands still prompt</td><td>When you trust the task and want flow</td></tr>
+              <tr><td><code>--dangerously-skip-permissions</code></td><td>No prompts at all</td><td><strong>Sandboxed CI/CD only.</strong> Never on a local machine.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p>You can also fine-tune permissions in <code>settings.json</code> — allow specific commands without prompting, deny others permanently:</p>
+        <div class="code-block-wrap">
+          <span class="code-block-lang">.claude/settings.json</span>
+          <pre class="has-lang">{
+  "permissions": {
+    "allow": [
+      "Read(**)",
+      "Bash(git status)",
+      "Bash(git log*)",
+      "Bash(pytest*)"
+    ],
+    "deny": [
+      "Bash(rm -rf*)",
+      "Bash(git push --force*)"
+    ]
+  }
+}</pre>
+          <button class="copy-btn" onclick="copyCode(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+        </div>
+      </section>
+
+      <!-- ── 12 AGENTS ───────────────────────────────────────────────────── -->
+      <section class="doc-section" id="agents">
+        <div class="section-eyebrow">12 · Agents & Subagents</div>
+        <h2 class="section-heading">Parallel work, orchestrated.</h2>
+        <p class="section-lede">Claude Code can spawn subagents — parallel Claude instances that work independently and report back. Use them to parallelize large tasks across your codebase.</p>
+
+        <h3 class="subsection-heading">Using subagents in a prompt</h3>
+        <div class="code-block-wrap">
+          <pre>Write unit tests for every file in src/services/ — use parallel agents, one per file</pre>
+        </div>
+        <p>Claude spawns N agents, each working in its own isolated context, then consolidates the results.</p>
+
+        <h3 class="subsection-heading">Custom subagents</h3>
+        <p>Define specialized agents with their own instructions in <code>.claude/agents/</code>:</p>
+        <div class="file-tree">
+<span class="dir">.claude/agents/</span>
+└── <span class="dir">test-writer/</span>
+    └── AGENT.md    <span class="comment">← instructions specific to this agent's role</span>
+        </div>
+
+        <h3 class="subsection-heading">Git worktrees for parallel sessions</h3>
+        <p>Run multiple agents on the same repo without conflicts using git worktrees. Each worktree gets its own Claude session, terminal, and context:</p>
+        <div class="code-block-wrap">
+          <pre>git worktree add ../feature-branch feature-branch
+cd ../feature-branch && claude</pre>
+          <button class="copy-btn" onclick="copyCode(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+        </div>
+      </section>
+
+      <!-- ── 13 WORKFLOWS ────────────────────────────────────────────────── -->
+      <section class="doc-section" id="workflows">
+        <div class="section-eyebrow">13 · Common Workflows</div>
+        <h2 class="section-heading">What to actually ask for.</h2>
+        <p class="section-lede">Practical prompts for the tasks you do every day. Paste these directly into Claude Code.</p>
+
+        <h3 class="subsection-heading-3">Fix a bug</h3>
+        <div class="code-block-wrap">
+          <pre>there's a bug where users can't log in after password reset — trace it and fix it</pre>
+          <button class="copy-btn" onclick="copyCode(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+        </div>
+
+        <h3 class="subsection-heading-3">Write & run tests</h3>
+        <div class="code-block-wrap">
+          <pre>write tests for the auth module, run them, and fix any failures</pre>
+          <button class="copy-btn" onclick="copyCode(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+        </div>
+
+        <h3 class="subsection-heading-3">Create a commit or PR</h3>
+        <div class="code-block-wrap">
+          <pre>commit my changes with a descriptive message and create a PR</pre>
+          <button class="copy-btn" onclick="copyCode(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+        </div>
+
+        <h3 class="subsection-heading-3">Cross-file refactor</h3>
+        <div class="code-block-wrap">
+          <pre>refactor all API calls in src/ to use the new fetchWithRetry helper</pre>
+          <button class="copy-btn" onclick="copyCode(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+        </div>
+
+        <h3 class="subsection-heading-3">Code review</h3>
+        <div class="code-block-wrap">
+          <pre>review my staged changes for bugs, security issues, and style violations</pre>
+          <button class="copy-btn" onclick="copyCode(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+        </div>
+
+        <h3 class="subsection-heading-3">Update dependencies</h3>
+        <div class="code-block-wrap">
+          <pre>update all dependencies to latest compatible versions and fix any breaking changes</pre>
+          <button class="copy-btn" onclick="copyCode(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+        </div>
+
+        <h3 class="subsection-heading-3">Explain a codebase</h3>
+        <div class="code-block-wrap">
+          <pre>explain the architecture of this project — what does each directory do?</pre>
+          <button class="copy-btn" onclick="copyCode(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+        </div>
+      </section>
+
+      <!-- ── 14 CLI REFERENCE ────────────────────────────────────────────── -->
+      <section class="doc-section" id="cli-ref">
+        <div class="section-eyebrow">14 · CLI Reference</div>
+        <h2 class="section-heading">Cheatsheet.</h2>
+        <p class="section-lede">Every flag and command you need at a glance.</p>
+
+        <div class="code-block-wrap">
+          <span class="code-block-lang">bash</span>
+          <pre class="has-lang"># ── Session management ──────────────────────────────────────────────────────
+claude                          # start interactive session in current directory
+claude "fix the login bug"      # one-shot prompt (no interactive session)
+claude --print "..."            # non-interactive; output to stdout, then exit
+claude --continue               # resume last session
+claude --resume &lt;session-id&gt;   # resume a specific session
+claude sessions                 # list all sessions
+
+# ── Context & cost ──────────────────────────────────────────────────────────
+/init                           # auto-generate CLAUDE.md from your codebase
+/cost                           # show token usage for this session
+/compact                        # compress history to free context
+/clear                          # clear conversation
+
+# ── MCP ─────────────────────────────────────────────────────────────────────
+claude mcp add &lt;name&gt; -- &lt;cmd&gt; # add an MCP server globally
+claude mcp add &lt;name&gt; --scope project -- &lt;cmd&gt;  # project-scoped
+claude mcp list                 # list configured servers
+claude mcp remove &lt;name&gt;       # remove a server
+
+# ── Automation ──────────────────────────────────────────────────────────────
+claude --dangerously-skip-permissions  # no prompts (sandboxes only!)
+/schedule                       # create a scheduled/recurring task
+/goal                           # set a persistent session goal
+/loop                           # repeat a prompt within session
+
+# ── Misc ─────────────────────────────────────────────────────────────────────
+claude --version                # show version
+claude plugins                  # browse pre-built plugins</pre>
+          <button class="copy-btn" onclick="copyCode(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg></button>
+        </div>
+      </section>
+
+      <!-- ── 15 COMPARISON ──────────────────────────────────────────────── -->
+      <section class="doc-section" id="comparison">
+        <div class="section-eyebrow">15 · Platform Comparison</div>
+        <h2 class="section-heading">Choose your surface.</h2>
+        <p class="section-lede">All surfaces share the same engine and configuration files. The differences are in UI, convenience features, and a handful of platform-exclusive capabilities.</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Feature</th>
+                <th>CLI</th>
+                <th>VS Code</th>
+                <th>Desktop</th>
+                <th>Web</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Full agentic capabilities</strong></td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
+              <tr><td><strong>CLAUDE.md / skills support</strong></td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
+              <tr><td><strong>MCP servers</strong></td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
+              <tr><td><strong>Inline diff review</strong></td><td class="dash">—</td><td class="check">✓</td><td class="check">✓</td><td class="check">✓</td></tr>
+              <tr><td><strong>@-mention files by selection</strong></td><td class="dash">—</td><td class="check">✓</td><td class="dash">—</td><td class="dash">—</td></tr>
+              <tr><td><strong>Multiple sessions sidebar</strong></td><td>Manual (tmux)</td><td>Tabs</td><td class="check">✓ Native</td><td class="check">✓</td></tr>
+              <tr><td><strong>Scheduled tasks</strong></td><td>✓ Cloud-hosted</td><td class="dash">—</td><td>✓ Local</td><td>✓ Cloud-hosted</td></tr>
+              <tr><td><strong>Live app preview</strong></td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td><td class="dash">—</td></tr>
+              <tr><td><strong>GitHub PR monitor + auto-merge</strong></td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td><td class="dash">—</td></tr>
+              <tr><td><strong>Third-party LLM providers</strong></td><td class="check">✓</td><td class="check">✓</td><td class="dash">—</td><td class="dash">—</td></tr>
+              <tr><td><strong>No local install needed</strong></td><td class="dash">—</td><td class="dash">—</td><td class="dash">—</td><td class="check">✓</td></tr>
+              <tr><td><strong>Headless / CI mode</strong></td><td class="check">✓</td><td class="dash">—</td><td class="dash">—</td><td class="dash">—</td></tr>
+              <tr><td><strong>Paid subscription required</strong></td><td>No (API key ok)</td><td>No (API key ok)</td><td>Yes</td><td>Yes</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ── 16 BEST PRACTICES ───────────────────────────────────────────── -->
+      <section class="doc-section" id="best-practices">
+        <div class="section-eyebrow">16 · Best Practices</div>
+        <h2 class="section-heading">How to use it well.</h2>
+        <p class="section-lede">Hard-won patterns that make Claude Code significantly more effective.</p>
+
+        <ul class="bp-list">
+          <li>
+            <span class="bp-num">1</span>
+            <div class="bp-content">
+              <strong>Run /init first on every new project</strong>
+              <span>Lets Claude read your codebase and generate a starter CLAUDE.md. Better than writing one from scratch.</span>
+            </div>
+          </li>
+          <li>
+            <span class="bp-num">2</span>
+            <div class="bp-content">
+              <strong>Keep CLAUDE.md short — move procedures to skills</strong>
+              <span>Long CLAUDE.md files waste context every session. If a section has grown into a multi-step checklist, it belongs in a skill file where it only loads when needed.</span>
+            </div>
+          </li>
+          <li>
+            <span class="bp-num">3</span>
+            <div class="bp-content">
+              <strong>Use CLAUDE.local.md for personal sandbox config</strong>
+              <span>Sandbox URLs, test credentials, personal dev preferences — put these in CLAUDE.local.md and add it to .gitignore. Never commit personal config to the repo.</span>
+            </div>
+          </li>
+          <li>
+            <span class="bp-num">4</span>
+            <div class="bp-content">
+              <strong>Scope skills appropriately</strong>
+              <span>Personal skills at ~/.claude/skills/ (available everywhere), shared skills at ./.claude/skills/ (team-shared via git). Don't put personal skills in the project repo.</span>
+            </div>
+          </li>
+          <li>
+            <span class="bp-num">5</span>
+            <div class="bp-content">
+              <strong>Let auto memory work — correct Claude naturally</strong>
+              <span>Instead of immediately editing CLAUDE.md every time you correct Claude, let auto memory accumulate the correction. Edit CLAUDE.md manually only for architectural or team-wide rules.</span>
+            </div>
+          </li>
+          <li>
+            <span class="bp-num">6</span>
+            <div class="bp-content">
+              <strong>Use --print for CI/CD automation</strong>
+              <span>Hook Claude Code into scripts, GitHub Actions, and cron jobs. The --print flag outputs the response to stdout and exits immediately — no interactive session needed.</span>
+            </div>
+          </li>
+          <li>
+            <span class="bp-num">7</span>
+            <div class="bp-content">
+              <strong>Use git worktrees for parallel agents</strong>
+              <span>When running multiple agents on the same repo, use git worktrees to prevent merge conflicts. Each worktree gets its own session, branch, and context window.</span>
+            </div>
+          </li>
+          <li>
+            <span class="bp-num">8</span>
+            <div class="bp-content">
+              <strong>Review before auto-accepting in VS Code</strong>
+              <span>The plan review step in VS Code is worth the extra click. Claude's interpretation of your prompt isn't always what you meant — catch it before the edit lands.</span>
+            </div>
+          </li>
+          <li>
+            <span class="bp-num">9</span>
+            <div class="bp-content">
+              <strong>Check /cost on long sessions</strong>
+              <span>Agentic sessions with many tool calls can consume significant tokens. Check /cost periodically and use /compact to compress history when the context gets long.</span>
+            </div>
+          </li>
+          <li>
+            <span class="bp-num">10</span>
+            <div class="bp-content">
+              <strong>Use path-scoped rules for file-type conventions</strong>
+              <span>Instead of bloating your root CLAUDE.md, put Python conventions in .claude/rules/python.md, test rules in .claude/rules/tests.md. They load on demand when relevant.</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- ── SAMPLE FILES ────────────────────────────────────────────────── -->
+      <section class="doc-section" id="sample-files">
+        <div class="section-eyebrow">Downloads</div>
+        <h2 class="section-heading">Sample files, ready to use.</h2>
+        <p class="section-lede">Drop these into your project and customize them. Each file includes inline comments explaining every option.</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>File</th><th>Goes in</th><th>Purpose</th><th>Commit?</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><a href="javascript:void(0)" data-file="CLAUDE.project.md" download="CLAUDE.project.md">CLAUDE.project.md</a></td>
+                <td><code>./CLAUDE.md</code></td>
+                <td>Shared project instructions — build commands, architecture, git conventions</td>
+                <td>Yes ✓</td>
+              </tr>
+              <tr>
+                <td><a href="javascript:void(0)" data-file="CLAUDE.user.md" download="CLAUDE.user.md">CLAUDE.user.md</a></td>
+                <td><code>~/.claude/CLAUDE.md</code></td>
+                <td>Your global personal preferences — applies to all projects</td>
+                <td>Personal</td>
+              </tr>
+              <tr>
+                <td><a href="javascript:void(0)" data-file="CLAUDE.local.md" download="CLAUDE.local.md">CLAUDE.local.md</a></td>
+                <td><code>./CLAUDE.local.md</code></td>
+                <td>Local sandbox URLs, test credentials, personal overrides</td>
+                <td>No — .gitignore</td>
+              </tr>
+              <tr>
+                <td><a href="javascript:void(0)" data-file="settings.json" download="settings.json">settings.json</a></td>
+                <td><code>./.claude/settings.json</code></td>
+                <td>Project settings: MCP servers, hooks, permission rules, .claudeignore patterns</td>
+                <td>Yes ✓</td>
+              </tr>
+              <tr>
+                <td><a href="javascript:void(0)" data-file=".claudeignore" download=".claudeignore">.claudeignore</a></td>
+                <td><code>./.claudeignore</code></td>
+                <td>Prevents Claude from reading secrets, build artifacts, lock files, binaries</td>
+                <td>Yes ✓</td>
+              </tr>
+              <tr>
+                <td><a href="javascript:void(0)" data-file="rules-python.md" download="rules-python.md">rules-python.md</a></td>
+                <td><code>./.claude/rules/python.md</code></td>
+                <td>Python-specific conventions (types, imports, test patterns, toolchain)</td>
+                <td>Yes ✓</td>
+              </tr>
+              <tr>
+                <td><a href="javascript:void(0)" data-file="skill-pr-review.md" download="skill-pr-review.md">skill-pr-review.md</a></td>
+                <td><code>~/.claude/skills/pr-review/SKILL.md</code></td>
+                <td><code>/pr-review</code> — full code review using live git diff</td>
+                <td>Personal</td>
+              </tr>
+              <tr>
+                <td><a href="javascript:void(0)" data-file="skill-deploy-staging.md" download="skill-deploy-staging.md">skill-deploy-staging.md</a></td>
+                <td><code>./.claude/skills/deploy-staging/SKILL.md</code></td>
+                <td><code>/deploy-staging</code> — staged deployment with pre-flight checks</td>
+                <td>Yes ✓</td>
+              </tr>
+              <tr>
+                <td><a href="javascript:void(0)" data-file="skill-changelog.md" download="skill-changelog.md">skill-generate-changelog.md</a></td>
+                <td><code>./.claude/skills/generate-changelog/SKILL.md</code></td>
+                <td><code>/generate-changelog</code> — Keep-a-Changelog format from git history</td>
+                <td>Yes ✓</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div><!-- /content-wrap -->
+
+    <!-- FOOTER -->
+    <footer class="doc-footer">
+      <div class="doc-footer-left">Claude Code Tutorial · Verified May 2026 · v2.1.x</div>
+      <div class="doc-footer-right">
+        <a href="https://code.claude.com/docs/en/overview" target="_blank">Official Docs</a>
+        <a href="https://code.claude.com/docs/en/memory" target="_blank">Memory</a>
+        <a href="https://code.claude.com/docs/en/skills" target="_blank">Skills</a>
+        <a href="https://code.claude.com/docs/en/cli-reference" target="_blank">CLI Reference</a>
+      </div>
+    </footer>
+
+  </main>
+</div><!-- /app-shell -->
+
+<script>
+/* ── THEME TOGGLE ─────────────────────────────────────────────────────────── */
+(function () {
+  const html = document.documentElement;
+  const sun = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>';
+  const moon = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+  const apply = (mode) => {
+    html.dataset.theme = mode;
+    document.getElementById('theme-icon').innerHTML = mode === 'dark' ? moon : sun;
+    try { localStorage.setItem('cc-theme', mode); } catch (_) {}
+  };
+  let saved = 'light';
+  try { saved = localStorage.getItem('cc-theme') || 'light'; } catch (_) {}
+  apply(saved);
+  document.getElementById('theme-toggle').addEventListener('click', () => {
+    apply(html.dataset.theme === 'dark' ? 'light' : 'dark');
+  });
+})();
+
+/* ── COPY BUTTONS ─────────────────────────────────────────────────────────── */
+function copyCode(btn) {
+  const pre = btn.closest('.code-block-wrap').querySelector('pre');
+  navigator.clipboard.writeText(pre.innerText).then(() => {
+    btn.classList.add('copied');
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>';
+    setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
+    }, 1800);
+  });
+}
+
+/* ── ACTIVE SIDEBAR LINK ──────────────────────────────────────────────────── */
+(function () {
+  const sections = document.querySelectorAll('.doc-section');
+  const links = document.querySelectorAll('.sidebar a[data-section]');
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const id = entry.target.id;
+        links.forEach(l => l.classList.toggle('active', l.dataset.section === id));
+        // scroll active link into view in sidebar
+        const active = document.querySelector('.sidebar a.active');
+        if (active) active.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px', threshold: 0 });
+
+  sections.forEach(s => observer.observe(s));
+})();
+
+/* ── SCROLL REVEAL ────────────────────────────────────────────────────────── */
+(function () {
+  const sections = document.querySelectorAll('.doc-section');
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target); } });
+  }, { threshold: 0.04 });
+  sections.forEach(s => io.observe(s));
+})();
+/* ── EMBEDDED FILE DATA ──────────────────────────────────────────────────── */
+const FILES = {
+  "CLAUDE.project.md": "# CLAUDE.md \u2014 Project Instructions\n\n> Place this file at `./CLAUDE.md` or `./.claude/CLAUDE.md` in your project root.\n> This file is committed to source control and shared with your team.\n\n---\n\n## Project Overview\n\nThis is a **FastAPI + PostgreSQL** REST API for [your project name].\nThe frontend is a React SPA in `client/`.\n\n---\n\n## Repository Layout\n\n```\nsrc/\n  api/          # FastAPI routers (one file per resource)\n  models/       # SQLAlchemy ORM models\n  schemas/      # Pydantic request/response schemas\n  services/     # Business logic (no DB access in routers)\n  db/           # Database session + migrations (Alembic)\nclient/\n  src/\n    components/\n    hooks/\n    pages/\ntests/\n  unit/         # pytest unit tests (no DB)\n  integration/  # pytest tests with a real test DB\n```\n\n---\n\n## Build & Run Commands\n\n```bash\n# Backend dev server\nuvicorn src.main:app --reload --port 8000\n\n# Run all tests\npytest\n\n# Run only unit tests (fast)\npytest tests/unit/\n\n# Run migrations\nalembic upgrade head\n\n# Generate a new migration\nalembic revision --autogenerate -m \"describe change\"\n\n# Frontend dev server\ncd client && npm run dev\n```\n\n---\n\n## Coding Standards\n\n- **Python**: Follow PEP 8. Max line length 100. Use type hints everywhere.\n- **No `print()` statements** \u2014 use `src/logger.py` (`from src.logger import logger`)\n- **Never commit secrets** \u2014 use environment variables from `.env` (see `.env.example`)\n- **Test coverage**: New features require unit tests. Bug fixes require a regression test.\n- **Imports**: Use absolute imports (e.g., `from src.models.user import User`)\n\n---\n\n## Architecture Rules\n\n- Routers call services. **Never** put business logic directly in a router.\n- Services call the DB. **Never** import `Session` in a router.\n- Schemas live in `src/schemas/` \u2014 one file per resource matching the router file.\n- All DB models must have `created_at` and `updated_at` timestamps.\n\n---\n\n## Git Conventions\n\n- Branch naming: `feat/short-description`, `fix/short-description`, `chore/short-description`\n- Commit format: conventional commits (`feat:`, `fix:`, `chore:`, `docs:`, `test:`)\n- Never commit directly to `main` \u2014 always use a branch + PR\n- Squash merge PRs into `main`\n\n---\n\n## Do Not Touch\n\n- `src/db/migrations/` \u2014 never edit migration files by hand\n- `client/dist/` \u2014 build artifacts, not tracked in git\n- `.env` \u2014 never commit this file\n",
+  "CLAUDE.user.md": "# CLAUDE.md \u2014 User Instructions\n\n> Place this file at `~/.claude/CLAUDE.md`.\n> These instructions apply to ALL your projects. Keep this minimal.\n\n---\n\n## My Preferences\n\n- **Language**: Always respond in English.\n- **Code style**: Prefer functional patterns over classes when the choice is mine.\n- **Comments**: Write comments explaining *why*, not *what* (the code says what).\n- **Verbosity**: Be concise. Skip preamble. Get to the point.\n- **Diffs**: When showing code changes, show a minimal diff \u2014 not the entire file.\n\n---\n\n## My Toolchain\n\n- Shell: zsh with oh-my-zsh\n- Editor: VS Code (also use Neovim for quick edits)\n- Python package manager: uv (not pip, not poetry)\n- Node package manager: pnpm (not npm, not yarn)\n- Container runtime: Docker (not podman)\n- Git UI: lazygit (but CLI commands are fine)\n\n---\n\n## My Workflow Preferences\n\n- When creating files, check if there's a template or existing similar file first.\n- Prefer editing existing files to creating new ones when in doubt.\n- Run `git status` before making any git operations to orient yourself.\n- When something is ambiguous, ask one clarifying question rather than guessing.\n- Always run tests after making changes, unless I tell you not to.\n\n---\n\n## Things I Always Want\n\n- When writing Python, use f-strings (not `.format()` or `%` formatting)\n- When writing shell scripts, use `#!/usr/bin/env bash` and `set -euo pipefail`\n- Use ISO 8601 date format (`YYYY-MM-DD`) in any generated documentation\n- Add trailing commas in multi-line data structures (Python, JavaScript, JSON)\n",
+  "CLAUDE.local.md": "# CLAUDE.local.md \u2014 Local Overrides\n\n> Place this at `./CLAUDE.local.md` in your project root.\n> ADD THIS FILE TO `.gitignore` \u2014 it is personal and should not be committed.\n\n---\n\n## My Local Environment\n\n- **Local API URL**: http://localhost:8000\n- **Local frontend URL**: http://localhost:5173\n- **Local DB**: postgresql://myuser:devpass@localhost:5432/myapp_dev\n- **Test DB**: postgresql://myuser:devpass@localhost:5432/myapp_test\n\n---\n\n## My Sandbox Accounts (Dev Only)\n\n- Stripe test key is in `.env.local` as `STRIPE_TEST_KEY`\n- SendGrid sandbox mode is always on in local dev \u2014 emails won't actually send\n- S3 dev bucket: `myapp-dev-mailyn` (us-east-1)\n\n---\n\n## Local Shortcuts\n\n- To seed the dev DB: `python scripts/seed_dev_data.py`\n- To wipe and re-seed: `python scripts/seed_dev_data.py --reset`\n- The `scripts/` directory has helper scripts for common dev tasks\n\n---\n\n## My Personal Preferences for This Project\n\n- I prefer to review database migrations manually before applying them\n- Always show me the Alembic-generated migration before running it\n- Use the `dev` branch as my working base, not `main`\n",
+  "settings.json": "{\n  \"//\": \"Claude Code project settings. Place at .claude/settings.json\",\n  \"//\": \"Reference: https://code.claude.com/docs/en/settings\",\n\n  \"model\": \"claude-sonnet-4-20250514\",\n\n  \"permissions\": {\n    \"//\": \"Allow these tools without prompting\",\n    \"allow\": [\n      \"Read(**)\",\n      \"Bash(git status)\",\n      \"Bash(git log*)\",\n      \"Bash(git diff*)\",\n      \"Bash(pytest*)\",\n      \"Bash(npm test*)\"\n    ],\n    \"//\": \"Always prompt before these\",\n    \"deny\": [\n      \"Bash(rm -rf*)\",\n      \"Bash(git push --force*)\",\n      \"Bash(DROP TABLE*)\"\n    ]\n  },\n\n  \"mcpServers\": {\n    \"//\": \"Add MCP servers here. Each key is a server name.\",\n    \"github\": {\n      \"command\": \"npx\",\n      \"args\": [\"-y\", \"@modelcontextprotocol/server-github\"],\n      \"env\": {\n        \"GITHUB_PERSONAL_ACCESS_TOKEN\": \"${GITHUB_TOKEN}\"\n      }\n    },\n    \"postgres\": {\n      \"command\": \"npx\",\n      \"args\": [\"-y\", \"@modelcontextprotocol/server-postgres\"],\n      \"env\": {\n        \"POSTGRES_CONNECTION_STRING\": \"${DATABASE_URL}\"\n      }\n    }\n  },\n\n  \"hooks\": {\n    \"//\": \"Run commands at lifecycle events\",\n    \"PreToolUse\": [\n      {\n        \"//\": \"Log all bash commands before they run\",\n        \"matcher\": \"Bash\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"echo \\\"[claude] Running: $CLAUDE_TOOL_INPUT\\\" >> ~/.claude/audit.log\"\n          }\n        ]\n      }\n    ],\n    \"Stop\": [\n      {\n        \"//\": \"Notify when Claude finishes a task\",\n        \"hooks\": [\n          {\n            \"type\": \"command\",\n            \"command\": \"osascript -e 'display notification \\\"Claude finished\\\" with title \\\"Claude Code\\\"'\"\n          }\n        ]\n      }\n    ]\n  },\n\n  \"autoMemory\": true,\n\n  \"//\": \"Prevent Claude from reading these paths\",\n  \"ignorePatterns\": [\n    \".env\",\n    \".env.*\",\n    \"*.pem\",\n    \"*.key\",\n    \"node_modules/\",\n    \"__pycache__/\",\n    \".git/\",\n    \"dist/\",\n    \"build/\"\n  ]\n}\n",
+  ".claudeignore": "# .claudeignore\n# Same syntax as .gitignore.\n# Files matched here will NOT be read by Claude Code.\n# Place at project root or .claude/.claudeignore\n\n# \u2500\u2500\u2500 Secrets & credentials \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n.env\n.env.*\n!.env.example\n*.pem\n*.key\n*.p12\n*.pfx\n*.cert\nsecrets/\ncredentials/\n\n# \u2500\u2500\u2500 Build artifacts \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\ndist/\nbuild/\nout/\n.next/\n.nuxt/\n__pycache__/\n*.pyc\n*.pyo\n.pytest_cache/\n.mypy_cache/\n.ruff_cache/\nhtmlcov/\n*.egg-info/\n.eggs/\n\n# \u2500\u2500\u2500 Dependencies (large, irrelevant to Claude) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\nnode_modules/\n.pnpm-store/\nvenv/\n.venv/\nenv/\n.env/\nvendor/\n\n# \u2500\u2500\u2500 Lock files (noisy, rarely useful context) \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\npackage-lock.json\nyarn.lock\npnpm-lock.yaml\npoetry.lock\nPipfile.lock\nGemfile.lock\nuv.lock\n\n# \u2500\u2500\u2500 Large binary / media files \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n*.jpg\n*.jpeg\n*.png\n*.gif\n*.webp\n*.ico\n*.svg\n*.mp4\n*.mov\n*.avi\n*.pdf\n*.zip\n*.tar.gz\n*.wasm\n\n# \u2500\u2500\u2500 Database files \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n*.db\n*.sqlite\n*.sqlite3\n\n# \u2500\u2500\u2500 Logs \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n*.log\nlogs/\n\n# \u2500\u2500\u2500 IDE / OS junk \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n.DS_Store\nThumbs.db\n.idea/\n.vscode/settings.json\n",
+  "rules-python.md": "# .claude/rules/python.md\n#\n# These rules are loaded automatically when Claude reads any .py file.\n# Place this file at: .claude/rules/python.md\n#\n# Path-scoped rules let you keep your root CLAUDE.md short while still\n# giving Claude file-type-specific guidance.\n\n## Python Conventions for This Project\n\n### Package Management\n- Use `uv` for all package operations (not pip, not poetry)\n- Add new dependencies: `uv add <package>`\n- Add dev dependencies: `uv add --dev <package>`\n- Never edit `pyproject.toml` by hand for dependency changes\n\n### Type Hints\n- All functions must have complete type hints (parameters + return type)\n- Use `from __future__ import annotations` at the top of every new file\n- Prefer `list[str]` over `List[str]` (Python 3.10+ syntax)\n- Use `X | None` over `Optional[X]`\n\n### Error Handling\n- Never use bare `except:` \u2014 always catch specific exceptions\n- Log exceptions with `logger.exception(...)` (includes traceback)\n- Custom exceptions live in `src/exceptions.py`\n\n### Testing\n- All test functions must be prefixed with `test_`\n- Use `pytest` fixtures (not `unittest.TestCase`)\n- Use `pytest-anyio` for async tests (not `asyncio.run`)\n- Mock external services at the boundary (HTTP calls, DB) using `respx` and `pytest-mock`\n- Test files mirror source structure: `src/services/user.py` \u2192 `tests/unit/services/test_user.py`\n\n### Async\n- All DB operations must be async (use `AsyncSession`)\n- All I/O must be async\n- Never use `time.sleep()` \u2014 use `await asyncio.sleep()`\n\n### Formatting\n- Line length: 100 characters\n- Formatter: `ruff format` (not black)\n- Linter: `ruff check` (not flake8, not pylint)\n- Run before committing: `ruff check --fix src/ && ruff format src/`\n",
+  "skill-pr-review.md": "---\ndescription: >\n  Reviews the current branch's changes against main for bugs, security issues,\n  code quality, and missing tests. Use when the user asks to review their changes,\n  check their PR, or wants feedback before committing.\n---\n\n# PR Review\n\n## Context: Changes to Review\n\n**Branch:** !`git branch --show-current`\n\n**Commits on this branch:**\n!`git log --oneline main..HEAD`\n\n**Files changed:**\n!`git diff --name-status main..HEAD`\n\n**Full diff:**\n!`git diff main..HEAD`\n\n---\n\n## Review Instructions\n\nPerform a thorough code review of the changes above. Structure your review as follows:\n\n### 1. Summary\nBriefly describe what these changes do in 2-3 sentences.\n\n### 2. Bugs & Logic Errors\nList any bugs, off-by-one errors, null pointer risks, race conditions, or incorrect\nlogic. For each, explain the problem and suggest a fix.\n\n### 3. Security Issues\nFlag any: SQL injection risk, XSS vectors, insecure deserialization, hardcoded\ncredentials, overly broad permissions, missing input validation, or other security\nconcerns.\n\n### 4. Test Coverage\n- Are there tests for the new/changed behavior?\n- Are edge cases covered?\n- List specific cases that should be tested but aren't.\n\n### 5. Code Quality\n- Is the code readable and maintainable?\n- Any obvious performance issues?\n- Duplication that should be extracted?\n- Missing or misleading comments?\n\n### 6. Checklist\nRate each area: \u2705 Good | \u26a0\ufe0f Minor issues | \u274c Needs work\n\n- [ ] Correctness\n- [ ] Security\n- [ ] Test coverage\n- [ ] Readability\n- [ ] Performance\n- [ ] Follows project conventions (per CLAUDE.md)\n\n### 7. Verdict\nOne of: **LGTM** / **Needs minor changes** / **Needs major changes**\n\nIf changes are needed, list the top 3 most important ones to address before merging.\n",
+  "skill-deploy-staging.md": "---\ndescription: >\n  Deploys the current branch to the staging environment. Runs pre-deploy checks,\n  builds the app, and reports the result. Use when the user says \"deploy to staging\"\n  or \"push to staging\".\n---\n\n# Deploy to Staging\n\n## Pre-Deploy Status\n\n**Current branch:** !`git branch --show-current`\n**Latest commit:** !`git log -1 --oneline`\n**Uncommitted changes:** !`git status --short`\n\n---\n\n## Deploy Instructions\n\nFollow these steps in order. Stop and report if any step fails.\n\n### Step 1: Pre-flight Checks\n\n1. Verify we are NOT on `main` (refuse to deploy main directly \u2014 use the release process)\n2. Verify there are no uncommitted changes (`git status` should be clean)\n3. Run tests: `pytest tests/unit/ -q`\n4. If tests fail, report the failures and stop \u2014 do not proceed\n\n### Step 2: Build\n\n1. Pull latest from origin: `git fetch origin`\n2. Check that the branch is up to date with `origin/{branch}`\n3. Build the Docker image: `docker build -t myapp:staging-$(git rev-parse --short HEAD) .`\n4. Verify the build succeeded\n\n### Step 3: Deploy\n\n1. Tag the image: `docker tag myapp:staging-$(git rev-parse --short HEAD) registry.example.com/myapp:staging`\n2. Push to registry: `docker push registry.example.com/myapp:staging`\n3. Trigger deployment: `kubectl rollout restart deployment/myapp-staging -n staging`\n4. Wait for rollout: `kubectl rollout status deployment/myapp-staging -n staging --timeout=120s`\n\n### Step 4: Smoke Test\n\n1. Wait 10 seconds for the service to stabilize\n2. Hit the health endpoint: `curl -sf https://staging.example.com/health`\n3. Report the response\n\n### Step 5: Report\n\nSummarize the deployment:\n- \u2705 or \u274c for each step\n- The image tag that was deployed\n- The staging URL: https://staging.example.com\n- Any warnings or issues to be aware of\n",
+  "skill-changelog.md": "---\ndescription: >\n  Generates a CHANGELOG entry for the changes on the current branch since the last\n  release tag. Use when the user asks for a changelog, release notes, or \"what changed\n  since the last release\".\n---\n\n# Generate Changelog Entry\n\n## Release Context\n\n**Last release tag:** !`git describe --tags --abbrev=0`\n**Commits since last release:** !`git log $(git describe --tags --abbrev=0)..HEAD --oneline`\n**Files changed:** !`git diff $(git describe --tags --abbrev=0)..HEAD --name-only`\n\n---\n\n## Instructions\n\nGenerate a changelog entry in **Keep a Changelog** format (https://keepachangelog.com).\n\nUse today's date for the version header. Infer the version bump from the changes:\n- `feat:` commits \u2192 minor bump\n- `fix:` commits only \u2192 patch bump\n- Any `BREAKING CHANGE` in commit body \u2192 major bump\n\nGroup changes under these headings (omit empty sections):\n\n```markdown\n## [X.Y.Z] - YYYY-MM-DD\n\n### Added\n- New features\n\n### Changed\n- Changes to existing functionality\n\n### Deprecated\n- Soon-to-be removed features\n\n### Removed\n- Removed features\n\n### Fixed\n- Bug fixes\n\n### Security\n- Security fixes\n```\n\nRules:\n- Each entry should be one line, plain English, written for end users (not developers)\n- Reference issue/PR numbers where identifiable from commit messages\n- Do NOT include internal refactors, test-only changes, or chore commits\n- Keep entries concise \u2014 one sentence each\n",
+};
+
+/* ── BLOB DOWNLOADS ───────────────────────────────────────────────────────── */
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('[data-file]').forEach(function (el) {
+    var key = el.getAttribute('data-file');
+    if (!FILES[key]) return;
+    var blob = new Blob([FILES[key]], { type: 'text/plain' });
+    var url = URL.createObjectURL(blob);
+    el.setAttribute('href', url);
+    el.setAttribute('download', el.getAttribute('download') || key);
+    el.style.cursor = 'pointer';
+  });
+});
+
+/* ── ANCHOR SCROLL NAVIGATION ────────────────────────────────────────────── */
+document.addEventListener('click', function (e) {
+  var a = e.target.closest('[data-scroll]');
+  if (!a) return;
+  e.preventDefault();
+  var id = a.getAttribute('data-scroll');
+  var target = document.getElementById(id);
+  if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+</script>
+</body>
+</html>
